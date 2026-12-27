@@ -6,35 +6,9 @@ import copy
 from collections import Counter
 from pathlib import Path
 from data_utils import build_corpus,build_gold
-from retrieval import recall_at_k, precision_at_k, mrr
+from retrieval import recall_at_k, precision_at_k, mrr, tokenize, TinyIndex
 
 STOPWORDS = {"is","the","of","a","in","what","where","which","it"}
-
-def tokenize(text):
-    text = text.lower().replace("'s","")
-    return [w for w in re.findall(r"[a-z0-9]+",text) if w not in STOPWORDS]
-
-class TinyIndex:
-    def __init__(self,corpus):
-        self.corpus = corpus
-        self.doc_tokens = {d: set(tokenize(t)) for d,t in corpus.items()}
-        self.df = Counter()
-        for tokens in self.doc_tokens.values():
-            self.df.update(tokens)
-        self.n = len(corpus)
-
-    def idf(self,word):
-        return math.log((self.n+1)/(self.df[word]+1))+1
-
-    def search(self, question, k=3):
-        q = set(tokenize(question))
-        scores = {}
-        for d, tokens in self.doc_tokens.items():
-            s = sum(self.idf(w) for w in q & tokens)
-            if s>0:
-                scores[d] = s
-        return sorted(scores.items(),key=lambda x:x[1], reverse = True)[:k]
-
 
 ROOT = Path(__file__).resolve().parents[2] 
 

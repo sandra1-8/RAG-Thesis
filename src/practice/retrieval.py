@@ -1,4 +1,8 @@
 # src/retrieval.py
+import math
+from operator import index
+import re
+from collections import Counter
 STOPWORDS = {"is", "the", "of", "a", "in", "what", "where", "which"}
 
 def tokenize(text):
@@ -38,3 +42,30 @@ def mrr(results,gold):
         if doc_id in gold:
             return 1/rank
     return 0.0
+
+class TinyIndex:
+    def __init__(self,corpus):
+        self.corpus = corpus
+        self.doc_tokens = {d: set(tokenize(t)) for d,t in corpus.items()}
+        self.df = Counter()
+        for tokens in self.doc_tokens.values():
+            self.df.update(tokens)
+        self.n = len(corpus)
+
+    def idf(self,word):
+        return math.log((self.n+1)/(self.df[word]+1))+1
+
+    def search(self, question, k=3):
+        q = set(tokenize(question))
+        scores = {}
+        for d, tokens in self.doc_tokens.items():
+            s = sum(self.idf(w) for w in q & tokens)
+            if s>0:
+                scores[d] = s
+        return sorted(scores.items(),key=lambda x:x[1], reverse = True)[:k]
+
+    def evaluate(index,q,gold,k):
+        results = index.search(q,k=k)
+        return (recall_at_k(results,gold),
+            precision_at_k(results,gold,k=k),
+            mrr(results,gold))
